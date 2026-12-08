@@ -1,0 +1,26 @@
+FLATSAT TELECOMMAND (TC) QUICK REFERENCE
+
+Uplink UDP 5006   APID 0x064   big-endian CCSDS
+
+Header (6 bytes) + data:
+  word1  10 64   version 0, type=TC(1), APID 0x064
+  word2  c0 NN   seq flags + 14-bit sequence count
+  len    00 LL   (data length - 1)
+  data   FC ..   byte0 = function code, then args
+
+Commands:
+  0x01 NOOP                 ping, ++counter
+  0x02 SET_MODE <m>         m: 0 NOMINAL 1 SAFE 2 PAYLOAD 3 DETUMBLE
+  0x04 PAYLOAD_ON
+  0x05 PAYLOAD_OFF
+  0x06 REBOOT               reset mode/uptime/seq
+  0x07 GET_HK               downlink housekeeping
+  0x08 DUMP_LOG             downlink last 50 events
+
+Example packets (hex):
+  NOOP              10 64 c0 00 00 00 01
+  SET_MODE SAFE     10 64 c0 01 00 01 02 01
+  GET_HK            10 64 c0 02 00 00 07
+
+Rejected if: too short / bad version / not a TC / wrong APID / length mismatch
+NOT checked (v0): sender identity, sequence freshness   <-- Phase 4 target

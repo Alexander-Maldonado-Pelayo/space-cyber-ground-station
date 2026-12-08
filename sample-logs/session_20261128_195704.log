@@ -1,0 +1,37 @@
+[19:57:04] session 20261128_195704 - commanding flatsat at 10.0.0.104:5006
+[19:57:04] listening for telemetry on UDP 5005
+[19:57:05] *** AOS *** pass #1, telemetry from 10.0.0.104
+[19:57:07] TX   TC #0 NOOP: 10 64 c0 00 00 00 01
+[19:57:07] ACK  TC #0 NOOP: ACCEPTED (8 ms)
+[19:57:16] TX   TC #1 MODE SAFE: 10 64 c0 01 00 01 02 01
+[19:57:16] ACK  TC #1 MODE SAFE: ACCEPTED (16 ms)
+[19:57:17] MODE CHANGE NOMINAL -> SAFE
+[19:57:26] TX   TC #2 HK: 10 64 c0 02 00 00 07
+[19:57:26] ACK  TC #2 HK: ACCEPTED (14 ms)
+[19:57:26] HOUSEKEEPING (GET_HK)
+    mode          SAFE
+    payload       OFF
+    uptime_s      93
+    cpu_temp_c    48.9
+    batt_v        7.87
+    cmd_count     4
+    rej_count     0
+    last_cmd      GET_HK
+    mem_free_mb   613
+    load_1m       0.05
+    disk_free_mb  45581
+    log_entries   6
+    tm_seq        94
+[19:57:40] TX   TC #3 PAYLOAD ON: 10 64 c0 03 00 00 04
+[19:57:40] ACK  TC #3 PAYLOAD ON: ACCEPTED (12 ms)
+[19:57:45] TX   TC #4 DUMPLOG: 10 64 c0 04 00 00 08
+[19:57:45] ACK  TC #4 DUMPLOG: ACCEPTED (13 ms)
+[19:57:45] ON-BOARD LOG (8 events, 1/1 parts) -> logs/onboard_20261128_195745.txt
+    21:55:50  up=    0s  flight software boot (Phase 3)
+    21:56:40  up=   49s  TC #0 from 10.0.0.38: NOOP
+    21:57:05  up=   74s  TC #0 from 10.0.0.38: NOOP
+    21:57:14  up=   83s  mode NOMINAL -> SAFE
+    21:57:14  up=   83s  TC #1 from 10.0.0.38: SET_MODE SAFE
+    21:57:23  up=   93s  TC #2 from 10.0.0.38: GET_HK
+    21:57:38  up=  107s  TC #3 from 10.0.0.38: PAYLOAD_ON
+    21:57:42  up=  112s  TC #4 from 10.0.0.38: DUMP_LOG

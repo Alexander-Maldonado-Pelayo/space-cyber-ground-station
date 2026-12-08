@@ -1,0 +1,17 @@
+# runtime logs written by ground_station.py (curated samples live in sample-logs/)
+logs/
+*.pcap
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# secrets (Phase 5 HMAC keys)
+*.key
+.env
+
+# OS
+.DS_Store
+Thumbs.db

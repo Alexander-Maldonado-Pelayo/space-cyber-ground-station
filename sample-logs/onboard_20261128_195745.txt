@@ -1,0 +1,8 @@
+21:55:50  up=    0s  flight software boot (Phase 3)
+21:56:40  up=   49s  TC #0 from 10.0.0.38: NOOP
+21:57:05  up=   74s  TC #0 from 10.0.0.38: NOOP
+21:57:14  up=   83s  mode NOMINAL -> SAFE
+21:57:14  up=   83s  TC #1 from 10.0.0.38: SET_MODE SAFE
+21:57:23  up=   93s  TC #2 from 10.0.0.38: GET_HK
+21:57:38  up=  107s  TC #3 from 10.0.0.38: PAYLOAD_ON
+21:57:42  up=  112s  TC #4 from 10.0.0.38: DUMP_LOG
