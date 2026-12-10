@@ -1,0 +1,66 @@
+flowchart TB
+    OP((Mission Operator)):::actor
+
+    subgraph RED["Red Team Lab · Kali 10.0.0.249"]
+        ATK((Kali Attacker<br/>attack_test.py)):::threat
+    end
+
+    subgraph GROUND["Ground Mission Operations · laptop 10.0.0.38"]
+
+        CON["Mission Ops Console<br/>[console_secure.py → ground_station.py]"]
+        SEAL["AES-256-GCM Sealer + Counter<br/>[tc_auth.py]"]
+        RX["Telemetry Receiver Thread<br/>[ground_station.py]"]
+        ACKV["Signed-ACK Verify + Spoof Detection<br/>[console_secure.py]"]
+        TRK["Pass and Limit Tracking"]
+        DASH["Live Dashboard<br/>(Auth + Blocked rows)"]
+        LOG["Telemetry CSV + Session Log"]
+        CON -->|"builds telecommands"| SEAL
+        RX -->|"verifies acks"| ACKV
+        RX -->|"dispatches to"| TRK
+        TRK -->|"renders in"| DASH
+        ACKV -->|"forged ACK alerts"| DASH
+        RX -->|"writes"| LOG
+    end
+
+    subgraph FLAT["Flatsat Flight Software · Pi 3 10.0.0.104"]
+
+        LOOP["Command Loop<br/>[flatsat_secure.py]"]
+        AUTH["AES-GCM Verify + Anti-Replay<br/>[tc_auth.py]"]
+        EXEC["Command Executor"]
+        STATE["Mode / Payload State"]
+        ELOG["On-Board Event Log"]
+        TMG["1 Hz Telemetry Generator"]
+        PASS["Pass Simulation"]
+        SEND["Signed ACK + JSON Downlink Sender"]
+        ALERTS[("state/ · last_counter<br/>flatsat_alerts.json")]
+        LOOP -->|"validates with"| AUTH
+        AUTH -->|"authentic + fresh"| EXEC
+        AUTH -->|"REJECTED, no reply"| ALERTS
+        EXEC -->|"updates"| STATE
+        EXEC -->|"records"| ELOG
+        EXEC -->|"signed ack"| SEND
+        TMG -->|"reads"| STATE
+        TMG -->|"sends via"| SEND
+        PASS -->|"gates"| SEND
+    end
+
+
+    subgraph FUTURE["Planned"]
+
+        SDR["NESDR Real-Satellite Downlink"]:::planned
+        WZ["Wazuh SIEM · blue team<br/>[wazuh_flatsat_rules.xml]"]:::planned
+        ISM["433.92 MHz ISM Radios"]:::planned
+    end
+
+    OP -->|"types commands"| CON
+    SEAL ==>|"sealed CCSDS uplink · UDP 5006"| LOOP
+    SEND ==>|"TM + signed ACKs · UDP 5005"| RX
+    ATK -.->|"spoof / forge / replay / flood<br/>all REJECTED"| LOOP
+    ATK -.->|"fake ACK · dropped"| ACKV
+    ALERTS -.->|"JSON alerts"| WZ
+
+    classDef actor fill:#E0E7FF,stroke:#4F46E5,color:#1E1B4B
+    classDef threat fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef planned fill:#F3F4F6,stroke:#9CA3AF,color:#4B5563,stroke-dasharray:5 4
+    style RED fill:#FEF2F2,stroke:#DC2626,color:#7F1D1D
+    style FUTURE fill:#F9FAFB,stroke:#9CA3AF,stroke-dasharray:5 4

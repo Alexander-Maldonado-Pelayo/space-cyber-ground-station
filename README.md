@@ -5,7 +5,9 @@ built to learn space cyber operations end to end: telemetry, CCSDS
 telecommanding, mission-ops tooling, and a red-team / blue-team lab against
 the command link.
 
-![Flatsat architecture](docs/images/flatsat-architecture.jpg)
+![System architecture](docs/images/architecture.png)
+
+*Red team (Kali, top) attacks the flatsat; every rogue command is rejected. Dashed gray boxes are planned, not running. Diagram source: [`docs/images/architecture.mmd`](docs/images/architecture.mmd).*
 
 **Design rule:** the RTL-SDR is **receive-only**, and transmitting to a
 satellite you don't own is illegal. So the project splits in two:
@@ -83,10 +85,14 @@ flowchart LR
         FS5 --> ST
     end
     subgraph KALI["Kali VM · adversary (10.0.0.249)"]
-        ATK["attacks/attack_test.py<br/>spoof, forge, replay,<br/>tamper, flood, fake ACK"]
+        ATK["red-team/attack_test.py<br/>spoof, forge, replay,<br/>tamper, flood, fake ACK"]
     end
-    KEY{{"flatsat.key (AES-256)<br/>laptop + Pi only, never in git"}}
-    WZ["detect/wazuh_flatsat_rules.xml<br/>Wazuh SIEM (planned)"]
+    subgraph SECRETS["Secrets · local only, NOT in this repo"]
+        KEY{{"flatsat.key (AES-256)<br/>laptop + Pi only, gitignored"}}
+    end
+    subgraph BLUE["Blue team · planned, not deployed"]
+        WZ["blue-team-planned/wazuh_flatsat_rules.xml<br/>Wazuh SIEM"]
+    end
 
     CS -->|"TC: CCSDS + AES-GCM tag<br/>UDP 5006"| FS5
     FS5 -->|"TM, HK, signed ACKs (JSON)<br/>UDP 5005"| CS
@@ -120,6 +126,8 @@ downlink) and the 433.92 MHz radios are planned and not part of this path yet.
 
 ## The satellite — `flatsat/flatsat_v3.py`
 
+![Flatsat subsystems](docs/images/flatsat-architecture.jpg)
+
 **Modes:** `NOMINAL`, `SAFE`, `PAYLOAD`, `DETUMBLE`
 
 **Telemetry (1 Hz):** sequence, mode, uptime, real CPU temperature, simulated
@@ -152,6 +160,12 @@ Phase 5 fixes it with `flatsat/flatsat_secure.py`.
 
 ## Phase 5 security — `tc_auth.py`
 
+**Red team vs blue team:** `red-team/` is the attacker (Kali). The defense is
+the AES-GCM code in `flatsat/` and `ground/`, which is running. The Wazuh SIEM
+in `blue-team-planned/` is defensive monitoring that is written but **not
+deployed**. The AES key (`flatsat.key`) is generated locally, lives only on
+the laptop and the Pi, and is never committed.
+
 `tc_auth.py` is shared by both sides (an identical copy lives in `flatsat/`
 and `ground/`). It needs `pip install cryptography`.
 
@@ -164,7 +178,7 @@ and `ground/`). It needs `pip install cryptography`.
   (`??? FORGED ACK dropped`).
 - **Silent rejection:** bad commands get no reply; they are counted in
   telemetry (`auth_rej`, `replay_rej`) and logged as JSON for Wazuh
-  (`detect/wazuh_flatsat_rules.xml`, rules 100500–100510, mapped to SPARTA).
+  (`blue-team-planned/wazuh_flatsat_rules.xml`, rules 100500–100510, mapped to SPARTA).
 
 ## The ground station — `ground/ground_station.py`
 
@@ -253,7 +267,7 @@ python console_secure.py <pi-ip>
 
 **4. Kali — re-run the attacks** (your own flatsat only)
 ```bash
-python3 attacks/attack_test.py <pi-ip> all "<hex of one real TX line from the console>"
+python3 red-team/attack_test.py <pi-ip> all "<hex of one real TX line from the console>"
 ```
 
 ## Repo layout
@@ -261,8 +275,8 @@ python3 attacks/attack_test.py <pi-ip> all "<hex of one real TX line from the co
 ```
 flatsat/       flight software v3 + Phase 5 secure version, tc_auth.py, Dockerfiles (runs on the Pi)
 ground/        mission ops console + Phase 5 secure wrapper, tc_auth.py (runs on the laptop)
-attacks/       Phase 5 attack re-test (runs on the Kali VM, lab only)
-detect/        Wazuh rules for flatsat security events
+red-team/            OFFENSE: Phase 5 attack re-test (runs on the Kali VM, lab only)
+blue-team-planned/   DEFENSE (not deployed yet): Wazuh rules for flatsat security events
 docs/          Phase 4 and 5 findings, restart runbook, images
 sample-logs/   logs from the first real Pi ↔ laptop session
 ```
