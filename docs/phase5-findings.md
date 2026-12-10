@@ -8,7 +8,7 @@
 |---|---|---|
 | Satellite (flatsat) | Raspberry Pi 3, `flatsat/flatsat_secure.py` (python3, not yet Docker) | `10.0.0.104`, uplink UDP 5006 |
 | Ground station (legitimate) | Laptop, `ground/console_secure.py` | `10.0.0.38` |
-| Attacker | Kali VM, `attacks/attack_test.py` (no key) | `10.0.0.249` |
+| Attacker | Kali VM, `red-team/attack_test.py` (no key) | `10.0.0.249` |
 
 All hosts are on an isolated home lab LAN. The attacker targets only the
 flatsat that this project built.
@@ -74,6 +74,6 @@ computer. The link, not the crypto, sets command latency.
 ## Still to do
 
 - Run the flatsat as `flatsat:v5` in Docker (`flatsat/Dockerfile.v5`)
-- Wazuh: load `detect/wazuh_flatsat_rules.xml`, test with `wazuh-logtest`
+- Wazuh: load `blue-team-planned/wazuh_flatsat_rules.xml`, test with `wazuh-logtest`
   against `state/flatsat_alerts.json`
 - Repeat the measurements with post-quantum (ML-DSA) and hybrid signatures
