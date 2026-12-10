@@ -1,0 +1,81 @@
+<!--
+  wazuh_flatsat_rules.xml - Wazuh rules for Flatsat-1 (Phase 5)
+
+  Where it goes: on the Wazuh MANAGER, save as
+      /var/ossec/etc/rules/wazuh_flatsat_rules.xml
+  then:  sudo systemctl restart wazuh-manager
+
+  Input: JSON lines written by flatsat_secure.py (alerts option), e.g.
+  {"timestamp": "...", "flatsat": {"event": "tc_rejected", "reason": "REPLAY",
+   "src_ip": "10.0.0.249", "src_port": 46567, "bytes": 32, "counter": 17..., ...}}
+
+  The Wazuh AGENT on the Pi reads that file. Add this to the agent's
+  /var/ossec/etc/ossec.conf (inside <ossec_config>) and restart the agent:
+
+    <localfile>
+      <log_format>json</log_format>
+      <location>/home/sat/flatsat/state/flatsat_alerts.json</location>
+    </localfile>
+
+  Test without the agent:  sudo /var/ossec/bin/wazuh-logtest
+  and paste one line from flatsat_alerts.json.
+
+  Rule IDs 100500-100510 (custom range). SPARTA names are in the descriptions.
+-->
+<group name="flatsat,space_cyber,">
+
+  <rule id="100500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="flatsat.event">\.+</field>
+    <description>Flatsat-1: flight software event</description>
+  </rule>
+
+  <rule id="100501" level="3">
+    <if_sid>100500</if_sid>
+    <field name="flatsat.event">^boot$</field>
+    <description>Flatsat-1: flight software boot (last counter $(flatsat.last_counter))</description>
+  </rule>
+
+  <rule id="100502" level="5">
+    <if_sid>100500</if_sid>
+    <field name="flatsat.event">^tc_rejected$</field>
+    <description>Flatsat-1: telecommand rejected ($(flatsat.reason)) from $(flatsat.src_ip)</description>
+    <group>flatsat_tc_rejected,</group>
+  </rule>
+
+  <rule id="100503" level="8">
+    <if_sid>100502</if_sid>
+    <field name="flatsat.reason">^NO_AUTH$</field>
+    <description>Flatsat-1: unsigned telecommand from $(flatsat.src_ip) - SPARTA: unauthorized command / spoofing (blocked)</description>
+    <group>flatsat_tc_rejected,</group>
+  </rule>
+
+  <rule id="100504" level="10">
+    <if_sid>100502</if_sid>
+    <field name="flatsat.reason">^BAD_TAG$</field>
+    <description>Flatsat-1: forged or tampered telecommand (bad AES-GCM tag) from $(flatsat.src_ip) - SPARTA: spoofing (blocked)</description>
+    <group>flatsat_tc_rejected,</group>
+  </rule>
+
+  <rule id="100505" level="10">
+    <if_sid>100502</if_sid>
+    <field name="flatsat.reason">^REPLAY$</field>
+    <description>Flatsat-1: replayed telecommand from $(flatsat.src_ip), counter $(flatsat.counter) - SPARTA: replay (blocked)</description>
+    <group>flatsat_tc_rejected,</group>
+  </rule>
+
+  <rule id="100506" level="6">
+    <if_sid>100502</if_sid>
+    <field name="flatsat.reason">^BAD_KEY_ID$|^MALFORMED$</field>
+    <description>Flatsat-1: malformed telecommand ($(flatsat.reason)) from $(flatsat.src_ip) - possible fuzzing</description>
+    <group>flatsat_tc_rejected,</group>
+  </rule>
+
+  <rule id="100510" level="12" frequency="20" timeframe="10">
+    <if_matched_group>flatsat_tc_rejected</if_matched_group>
+    <same_field>flatsat.src_ip</same_field>
+    <description>Flatsat-1: command flood - 20+ rejected telecommands in 10s from $(flatsat.src_ip) - SPARTA: denial of service</description>
+    <group>flatsat_tc_flood,</group>
+  </rule>
+
+</group>
