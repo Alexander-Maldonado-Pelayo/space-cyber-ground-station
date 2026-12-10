@@ -8,9 +8,12 @@ __pycache__/
 .venv/
 venv/
 
-# secrets (Phase 5 HMAC keys)
+# secrets and runtime state (Phase 5 AES-256-GCM) - never commit these
 *.key
 .env
+tc_counter.txt
+*.tmp
+state/
 
 # OS
 .DS_Store

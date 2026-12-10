@@ -1,0 +1,17 @@
+# Flatsat Phase 5 flight software (AES-256-GCM) in a container.
+# Build:  sudo docker build -f Dockerfile.v5 -t flatsat:v5 .
+# Run:    sudo docker run -d --name flatsat --network host --restart unless-stopped \
+#           -v ~/flatsat/flatsat.key:/run/flatsat.key:ro \
+#           -v ~/flatsat/state:/app/state \
+#           flatsat:v5 <laptop-ip>
+#         (add --pass 60,30 after the IP to simulate passes)
+# The key is mounted read-only and is NOT copied into the image.
+# state/ keeps last_counter (anti-replay survives restarts) and
+# flatsat_alerts.json (read by the Wazuh agent).
+FROM python:3.12-slim
+WORKDIR /app
+RUN pip install --no-cache-dir cryptography
+COPY tc_auth.py flatsat_secure.py /app/
+EXPOSE 5006/udp
+ENTRYPOINT ["python", "-u", "flatsat_secure.py", "--key", "/run/flatsat.key", \
+            "--state", "/app/state/last_counter", "--alerts", "/app/state/flatsat_alerts.json"]
